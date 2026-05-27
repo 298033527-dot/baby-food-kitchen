@@ -110,6 +110,7 @@ body {
 .flow-main { font-size: 12px; color: var(--pink); font-weight: 600; padding: 4px 0; }
 .flow-branch { padding-left: 4px; }
 .flow-item { font-size: 11.5px; color: #666; line-height: 1.8; }
+.flow-tip { font-size: 11px; color: #b47a2a; background: #fef8ec; border-left: 3px solid #f0c060; border-radius: 4px; padding: 4px 8px; margin: 4px 0 6px; line-height: 1.6; }
 .prep-methods { display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
 .method-card { background: #faf8f5; border-radius: 8px; padding: 8px 10px; border-left: 3px solid var(--pink-light); }
 .method-title { font-size: 12.5px; font-weight: 700; color: #c44a8a; margin-bottom: 2px; }
@@ -703,7 +704,13 @@ function renderWeeklyPlan() {
         html += `</div>`;
       } else {
         const totalPuree = mainG + 10; // cake portion + standard 10g freeze
+        // 判断是否有多食材，需要提示打泥顺序
+        const hasPair = template.pair && !['猪肉','牛肉','鳕鱼'].includes(template.pair);
+        const blendTip = hasPair
+          ? `<div class="flow-tip">💡 打泥顺序：先打${currentMainIngredient}（水分少/较硬），再加入${template.pair}（水分多）</div>`
+          : '';
         html += `<div class="flow-main">${totalPuree}g ${currentMainIngredient}泥 → 辅食机打泥后分流</div>`;
+        if (blendTip) html += blendTip;
         html += `<div class="flow-branch">`;
         html += `<div class="flow-item">├─ 10g → 单独冷冻备用（${template.freezeUse}）</div>`;
         html += `<div class="flow-item">├─ ${mainG}g → 做蒸糕</div>`;
@@ -1088,10 +1095,14 @@ const PRESET_FORMULAS = {
   },
   porridge: {
     name: '🥣 粥',
-    ratio: null,
-    standard: '待补充（尝试成功后录入）',
-    steps: [],
-    note: '等你尝试成功后，告诉我公式，我帮你录入～'
+    ratio: { a: 1, b: 7, c: null, aLabel: '米', bLabel: '水', cLabel: '' },
+    standard: '常规取用：大米 15g + 清水 105g（可按 1:7 比例调整分量）',
+    steps: [
+      '早上或中午开始煲：大米淘洗后加水，小火慢煮30-40分钟至软烂稠糯',
+      '下午喂食前：取适量粥加入煮熟的配菜（胡萝卜泥/南瓜泥/肉碎等），加热搅拌均匀',
+      '⚠️ 绿叶菜（菠菜/小白菜等）切记不能提前与生米同煮，需单独焯熟后拌入'
+    ],
+    note: '配菜建议：胡萝卜 / 南瓜 / 山药 / 猪肉碎 / 鳕鱼碎\n绿叶菜须焯熟后临吃前拌入，不可提前同煮'
   }
 };
 
@@ -1142,8 +1153,10 @@ function renderFormulaBody() {
     html += `<span class="num">${f.ratio.a}</span><span class="label">（${f.ratio.aLabel}）</span>`;
     html += `<span class="num">:</span>`;
     html += `<span class="num">${f.ratio.b}</span><span class="label">（${f.ratio.bLabel}）</span>`;
-    html += `<span class="num">:</span>`;
-    html += `<span class="num">${f.ratio.c}</span><span class="label">（${f.ratio.cLabel}）</span>`;
+    if (f.ratio.c !== null && f.ratio.c !== undefined) {
+      html += `<span class="num">:</span>`;
+      html += `<span class="num">${f.ratio.c}</span><span class="label">（${f.ratio.cLabel}）</span>`;
+    }
     html += `</div>`;
   }
   if (f.standard) {
@@ -1152,7 +1165,10 @@ function renderFormulaBody() {
   if (f.steps && f.steps.length) {
     html += `<p style="margin:8px 0 4px;font-size:12px;font-weight:500;color:#555;">步骤：</p>`;
     f.steps.forEach((s, i) => {
-      html += `<p style="margin:0;color:#666;font-size:12px;line-height:1.7;">${i+1}. ${s}</p>`;
+      const isWarn = s.startsWith('⚠️');
+      const color = isWarn ? '#c44a4a' : '#666';
+      const bg = isWarn ? 'background:#fff5f5;border-left:3px solid #ffa0a0;border-radius:4px;padding:3px 7px;margin:4px 0;' : '';
+      html += `<p style="margin:0;color:${color};font-size:12px;line-height:1.7;${bg}">${i+1}. ${s}</p>`;
     });
   }
   if (f.note) {
